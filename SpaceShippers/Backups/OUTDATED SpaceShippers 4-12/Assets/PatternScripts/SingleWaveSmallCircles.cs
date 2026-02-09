@@ -1,0 +1,123 @@
+﻿using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+public class SingleWaveSmallCircles : MonoBehaviour
+{
+    public static bool doIt = false;
+    double timer = 0;
+    int r = 0;
+    bool doIt2 = false;
+    GameObject[] circles = new GameObject[12];
+    Rigidbody2D circleRB;
+    GameObject field;
+    float xFactor = 0;
+    float yFactor = 0;
+    bool moving = false;
+    Vector2 defaultVelocity = new Vector2(0, 0);
+    // Start is called before the first frame update
+    void Start()
+    {
+        field = GameObject.Find("ProjectileField");
+        for (int i = 0; i < circles.Length; i++)
+        {
+            if (i == 0)
+            {
+                circles[i] = GameObject.Find("Circle");
+            }
+            else
+            {
+                circles[i] = GameObject.Find("Circle" + i);
+            }
+        }
+        circleRB = circles[0].GetComponent<Rigidbody2D>();
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        if (doIt)
+        {
+            if (timer <= 0)
+            {
+                r = Random.Range(0, 4);
+                MissionOperator.telegraphs[r].SetActive(true);
+                timer = 0.01;
+            }
+            else if(timer >= 0.5)
+            {
+                doIt = false;
+                MissionOperator.telegraphs[r].SetActive(false);
+                doIt2 = true;
+                timer = 0;
+            }
+            else
+            {
+                timer = timer + Time.deltaTime;
+            }
+        }
+        else if (doIt2)
+        {
+            circles[0].transform.localScale = new Vector2(1, 1);
+            if (r == 0)
+            {
+                circles[0].transform.localPosition = new Vector3(0, 6);
+                circleRB.velocity = new Vector2(0, -GlobalValues.projectileSpeed * 4);
+                xFactor = 0;
+                yFactor = 1;
+            }
+            else if (r == 1)
+            {
+                circles[0].transform.localPosition = new Vector3(0, -6);
+                circleRB.velocity = new Vector2(0, GlobalValues.projectileSpeed * 4);
+                xFactor = 0;
+                yFactor = -1;
+
+            }
+            else if (r == 2)
+            {
+                circles[0].transform.localPosition = new Vector3(7, 0);
+                circleRB.velocity = new Vector2(-GlobalValues.projectileSpeed * 4, 0);
+                xFactor = 1;
+                yFactor = 0;
+            }
+            else
+            {
+                circles[0].transform.localPosition = new Vector3(-7, 0);
+                circleRB.velocity = new Vector2(GlobalValues.projectileSpeed * 4, 0);
+                xFactor = -1;
+                yFactor = 0;
+            }
+            defaultVelocity = circleRB.velocity;
+            for(int i=1; i<circles.Length; i++)
+            {
+                circles[i].transform.parent = circles[0].transform;
+                circles[i].transform.localScale = new Vector2(1, 1);
+                float randX = xFactor == 0 ? i % 2 == 0 ? 0.2f : -0.2f : 0;
+                float randY = yFactor == 0 ? i % 2 == 0 ? 0.2f : -0.2f : 0;
+                circles[i].transform.localPosition = new Vector2(1.5f * xFactor * i+randX, 1.5f * yFactor * i+randY);
+            }
+            doIt2 = false;
+            moving = true;
+        }
+        else if(moving)
+        {
+
+            Vector2 veloc = circleRB.velocity;
+            veloc.x = defaultVelocity.x == 0 ? 0 : 4 * GlobalValues.projectileSpeed * defaultVelocity.x / Mathf.Abs(defaultVelocity.x);
+            veloc.y = defaultVelocity.y == 0 ? 0 : 4 * GlobalValues.projectileSpeed * defaultVelocity.y / Mathf.Abs(defaultVelocity.y);
+            circleRB.velocity = veloc;
+            Vector2 position = circles[0].transform.localPosition;
+            if(Mathf.Abs(position.x) > 26 || Mathf.Abs(position.y) > 25)
+            {
+                circleRB.velocity = new Vector2(0, 0);
+                foreach(GameObject circle in circles)
+                {
+                    circle.transform.parent = field.transform;
+                }
+                moving = false;
+                MissionOperator.noPattern = true;
+            }
+        }
+    }
+}
